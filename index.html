@@ -1105,16 +1105,6 @@
       document.getElementById('login-modal').classList.add('flex');
     }
 
-    function openTab(t) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      const panel = document.getElementById(`tab-${t}`);
-      if (panel) panel.classList.remove('hidden');
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        if (b.dataset.tab === t) b.classList.add('bg-[#FFFBEB]', 'text-[#8B0000]');
-        else b.classList.remove('bg-[#FFFBEB]', 'text-[#8B0000]');
-      });
-    }
-
     function forceLogoutToWelcome(msg) {
       clearInterval(playerSyncTimer);
       currentRole = null;
