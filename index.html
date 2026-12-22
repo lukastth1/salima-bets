@@ -125,9 +125,6 @@
         <button id="btn-save-leave" type="button" class="player-only bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-1.5 rounded-full border border-sky-300 shadow cursor-pointer">
           💾 Uložit & odejít
         </button>
-        <button id="btn-end-session" type="button" class="player-only bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-full border border-emerald-300 shadow cursor-pointer">
-          🏁 Ukončit hraní
-        </button>
         <button id="btn-back-to-menu" type="button" class="admin-only hidden bg-stone-800 hover:bg-stone-900 text-[#FEF3C7] px-3.5 py-1.5 rounded-full border border-[#FBBF24] shadow cursor-pointer">
           ↩️ Zpět do menu
         </button>
@@ -435,6 +432,18 @@
           <div class="text-stone-400">Připoj online databázi v Nastavení pro zobrazení aktivních hráčů.</div>
         </div>
       </div>
+
+      <!-- ULOŽENÉ HRY / JEDNORÁZOVÉ KÓDY (PRO OBSLUHU) -->
+      <div class="bg-white rounded-3xl border-2 border-sky-500 p-5 shadow-md space-y-3">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <h3 class="font-black text-sky-900">🔑 Uložené hry (kódy hráčů)</h3>
+          <button id="btn-refresh-saved-codes" type="button" class="text-xs font-bold bg-sky-100 hover:bg-sky-200 text-sky-900 px-3 py-1 rounded-full cursor-pointer">🔄 Obnovit kódy</button>
+        </div>
+        <p class="text-xs text-stone-500">Pokud si hráč zapomněl svůj kód při odchodu, najdeš ho tady i s jeho jménem a zůstatkem.</p>
+        <div id="saved-codes-list" class="space-y-2 text-sm">
+          <div class="text-stone-400">Žádné uložené kódy.</div>
+        </div>
+      </div>
     </section>
 
     <!-- 11. SEZNAM 300 ČÍSEL (OBSLUHA) -->
@@ -493,8 +502,8 @@
       <h2 id="login-title" class="text-2xl font-black text-[#8B0000] text-center">Přihlášení</h2>
       <form id="login-form" class="space-y-3">
         <div id="login-class-wrap">
-          <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Třída (např. 8.A)</label>
-          <input id="login-class" type="text" placeholder="např. 8.A" class="w-full px-4 py-2.5 rounded-xl border-2 border-[#D97706]/60 bg-white font-bold" />
+          <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Jméno a příjmení (s diakritikou)</label>
+          <input id="login-class" type="text" placeholder="např. Lukáš Tóth" class="w-full px-4 py-2.5 rounded-xl border-2 border-[#D97706]/60 bg-white font-bold" />
         </div>
         <div id="login-credit-wrap">
           <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Počáteční kredit (Kč)</label>
@@ -649,6 +658,7 @@
     let currentRole = null; // 'player' | 'admin'
     let loginMode = 'player';
     let activeUsersCache = {};
+    let savedCodesCache = {};
     let playerSyncTimer = null;
 
     // --- ONLINE SYNCHRONIZACE (FIREBASE REST API) ---
@@ -768,43 +778,41 @@
         toast('Chyba při odesílání kreditu.');
       }
     };
-    window.adminTopupUserPrompt = function(sid, clsName) {
-      const val = prompt(`Kolik Kč chceš přidat třídě "${clsName}"?`, '50');
-      if (val === null) return;
-      const num = parseInt(val, 10);
-      if (!isNaN(num) && num !== 0) window.adminTopupUser(sid, num);
-    };
-    window.adminKickUser = async function(sid, clsName) {
-      const base = normalizeCloudUrl(state.cloudUrl);
-      if (!base || !sid) return;
-      try {
-        await Promise.all([
-          fetch(`${base}/activeUsers/${sid}.json`, { method: 'DELETE' }),
-          fetch(`${base}/kickedUsers/${sid}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ time: Date.now() })
-          })
-        ]);
-        delete activeUsersCache[sid];
-        renderActiveUsers();
-        toast(`Hráč "${clsName}" byl vyhozen.`);
-      } catch (e) {
-        toast('Chyba při vyhazování hráče.');
+    function renderSavedCodes() {
+      const container = document.getElementById('saved-codes-list');
+      if (!container) return;
+      const entries = Object.entries(savedCodesCache || {}).filter(([, c]) => c && c.cls !== undefined);
+      if (!entries.length) {
+        container.innerHTML = '<div class="text-stone-400">Momentálně nejsou žádné uložené kódy.</div>';
+        return;
       }
-    };
+      entries.sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+      container.innerHTML = entries.map(([code, c]) => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-sky-50/70 border border-sky-300">
+          <div>
+            <div class="font-black text-[#8B0000]">${c.cls}</div>
+            <div class="text-xs font-bold text-stone-600">Zůstatek: <span class="text-emerald-800 font-black">${Number(c.credit || 0).toLocaleString('cs-CZ')} Kč</span></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-xl bg-white border-2 border-sky-400 font-black text-sky-900 tracking-widest text-sm select-all">${code}</span>
+          </div>
+        </div>
+      `).join('');
+    }
     async function pullCloudStats() {
       const base = normalizeCloudUrl(state.cloudUrl);
-      if (!base) { updateCloudBadge('Offline (jen toto zařízení)', false); renderActiveUsers(); return; }
+      if (!base) { updateCloudBadge('Offline (jen toto zařízení)', false); renderActiveUsers(); renderSavedCodes(); return; }
       try {
-        const [evRes, hofRes, usersRes] = await Promise.all([
+        const [evRes, hofRes, usersRes, codesRes] = await Promise.all([
           fetch(`${base}/events.json`),
           fetch(`${base}/hallOfFame.json`),
-          fetch(`${base}/activeUsers.json`)
+          fetch(`${base}/activeUsers.json`),
+          fetch(`${base}/savedCodes.json`)
         ]);
         const events = await evRes.json();
         const hof = await hofRes.json();
         const users = await usersRes.json();
+        const codes = await codesRes.json();
 
         const stats = getEmptyStats();
         if (events && typeof events === 'object') {
@@ -823,9 +831,11 @@
           state.hallOfFame = arr.slice(0, 10);
         }
         activeUsersCache = (users && typeof users === 'object') ? users : {};
+        savedCodesCache = (codes && typeof codes === 'object') ? codes : {};
         updateCloudBadge('🟢 Online (živá data)', true);
         renderAll();
         renderActiveUsers();
+        renderSavedCodes();
       } catch (e) {
         updateCloudBadge('⚠️ Chyba připojení', false);
       }
@@ -1139,12 +1149,64 @@
       document.getElementById('login-modal').classList.add('hidden');
       document.getElementById('login-modal').classList.remove('flex');
     });
-    document.getElementById('login-form').addEventListener('submit', (e) => {
+    function formatFullName(raw) {
+      return (raw || '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .split(' ')
+        .filter(Boolean)
+        .map(w => w.charAt(0).toLocaleUpperCase('cs-CZ') + w.slice(1).toLocaleLowerCase('cs-CZ'))
+        .join(' ');
+    }
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (document.getElementById('login-pin').value !== ADMIN_PIN) {
         document.getElementById('login-error').classList.remove('hidden');
         return;
       }
+
+      if (loginMode === 'player') {
+        const rawName = document.getElementById('login-class').value;
+        const formattedName = formatFullName(rawName);
+        if (!formattedName || !formattedName.includes(' ')) {
+          toast('Zadej prosím křestní jméno i příjmení (s diakritikou).');
+          return;
+        }
+        document.getElementById('login-class').value = formattedName;
+
+        // Kontrola duplicitního jména v online databázi (aktivní hráči + uložené kódy)
+        let nameExists = false;
+        const targetNorm = formattedName.toLocaleLowerCase('cs-CZ');
+        const base = normalizeCloudUrl(state.cloudUrl);
+        if (base) {
+          try {
+            const [uRes, cRes] = await Promise.all([
+              fetch(`${base}/activeUsers.json`),
+              fetch(`${base}/savedCodes.json`)
+            ]);
+            const users = await uRes.json();
+            const codes = await cRes.json();
+            if (users && typeof users === 'object') {
+              nameExists = Object.values(users).some(u => u && u.cls && String(u.cls).trim().toLocaleLowerCase('cs-CZ') === targetNorm);
+            }
+            if (!nameExists && codes && typeof codes === 'object') {
+              nameExists = Object.values(codes).some(c => c && c.cls && String(c.cls).trim().toLocaleLowerCase('cs-CZ') === targetNorm);
+            }
+          } catch (err) {}
+        }
+
+        if (nameExists) {
+          document.getElementById('login-modal').classList.add('hidden');
+          document.getElementById('login-modal').classList.remove('flex');
+          document.getElementById('resume-error').classList.add('hidden');
+          document.getElementById('resume-code-input').value = '';
+          document.getElementById('resume-modal').classList.remove('hidden');
+          document.getElementById('resume-modal').classList.add('flex');
+          toast(`Hráč "${formattedName}" už existuje! Zadej svůj jednorázový kód.`);
+          return;
+        }
+      }
+
       currentRole = loginMode;
       document.getElementById('login-modal').classList.add('hidden');
       document.getElementById('login-modal').classList.remove('flex');
@@ -1157,8 +1219,9 @@
 
       if (currentRole === 'player') {
         state.sessionWins = [];
+        const formattedName = formatFullName(document.getElementById('login-class').value);
         startPlayerSession(
-          document.getElementById('login-class').value.trim() || 'Hráč',
+          formattedName,
           parseInt(document.getElementById('login-credit').value, 10) || 0
         );
       } else {
@@ -1357,6 +1420,10 @@
     document.getElementById('btn-refresh-users').addEventListener('click', () => {
       pullCloudStats();
       toast('Seznam aktivních uživatelů obnoven.');
+    });
+    document.getElementById('btn-refresh-saved-codes').addEventListener('click', () => {
+      pullCloudStats();
+      toast('Seznam uložených kódů obnoven.');
     });
 
     loadState();
