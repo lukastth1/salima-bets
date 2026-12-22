@@ -456,9 +456,6 @@
           <h2 class="text-xl font-black text-emerald-800">🌐 Online synchronizace statistik (Firebase)</h2>
           <span id="cloud-status-badge" class="text-xs font-black px-3 py-1 rounded-full bg-stone-200 text-stone-700">Offline (jen toto zařízení)</span>
         </div>
-        <p class="text-xs text-stone-600">
-          Vlož URL adresu své Firebase Realtime Database (např. <code>https://moje-tombola-default-rtdb.europe-west1.firebasedatabase.app</code>) pro živý přenos statistik a aktivních hráčů ze všech zařízení.
-        </p>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="cloud-url-input" type="url" placeholder="https://...-default-rtdb.europe-west1.firebasedatabase.app" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-emerald-300 bg-white text-sm font-medium outline-none" />
           <button id="btn-save-cloud" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer">Připojit</button>
@@ -468,7 +465,6 @@
 
       <div class="bg-white rounded-3xl border-2 border-[#FBBF24] p-5 shadow-md space-y-3">
         <h2 class="text-xl font-black text-[#8B0000]">📱 QR kód pro zákazníky</h2>
-        <p class="text-xs text-stone-600">Po nahrání souboru na internet (např. Netlify Drop) vlož adresu níže a vygeneruj QR kód ke skenování.</p>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="qr-url-input" type="url" placeholder="https://tvoje-aplikace.netlify.app" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-[#D97706]/50 bg-white text-sm font-medium outline-none" />
           <button id="btn-generate-qr" type="button" class="bg-[#8B0000] hover:bg-[#7F1D1D] text-[#FEF3C7] font-bold px-5 py-2.5 rounded-xl cursor-pointer">Vygenerovat QR</button>
@@ -487,8 +483,7 @@
       <h2 id="login-title" class="text-2xl font-black text-[#8B0000] text-center">Přihlášení</h2>
       <form id="login-form" class="space-y-3">
         <div id="login-class-wrap">
-          <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Třída (např. 8.A)</label>
-          <input id="login-class" type="text" placeholder="např. 8.A" class="w-full px-4 py-2.5 rounded-xl border-2 border-[#D97706]/60 bg-white font-bold" />
+          <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Jméno/Třída</label>
         </div>
         <div id="login-credit-wrap">
           <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Počáteční kredit (Kč)</label>
