@@ -83,7 +83,7 @@
       Salima's bets
     </h1>
     <p class="text-base sm:text-xl text-[#FDE68A] font-semibold max-w-md mb-8">
-      Slevový bazar - Všechny výdělky jdou na podporu Salimy<br/>
+      Vyhraj slevu<br/>
       <span class="text-sm text-[#FEF3C7]/80">Vyhraj slevu na nákup v bazaru a zkus ji znásobit v minihrách!</span>
     </p>
     <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md justify-center">
@@ -129,7 +129,8 @@
 
     <!-- NAVIGACE -->
     <nav class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto no-scrollbar">
-      <button data-tab="draw" class="tab-btn player-only px-3.5 py-2 text-xs sm:text-sm font-bold rounded-t-xl whitespace-nowrap bg-[#FFFBEB] text-[#8B0000] cursor-pointer">🎲 Losování</button>
+      <button data-tab="home" class="tab-btn player-only px-3.5 py-2 text-xs sm:text-sm font-bold rounded-t-xl whitespace-nowrap bg-[#FFFBEB] text-[#8B0000] cursor-pointer">🏠 Přehled</button>
+      <button data-tab="draw" class="tab-btn player-only px-3.5 py-2 text-xs sm:text-sm font-bold rounded-t-xl whitespace-nowrap text-[#FEF3C7] hover:bg-white/10 cursor-pointer">🎲 Losování</button>
       <button data-tab="wheel" class="tab-btn player-only px-3.5 py-2 text-xs sm:text-sm font-bold rounded-t-xl whitespace-nowrap text-[#FEF3C7] hover:bg-white/10 cursor-pointer">🎡 Kolo osudu</button>
       <button data-tab="chests" class="tab-btn player-only px-3.5 py-2 text-xs sm:text-sm font-bold rounded-t-xl whitespace-nowrap text-[#FEF3C7] hover:bg-white/10 cursor-pointer">🎁 9 Truhel</button>
       <button data-tab="slots" class="tab-btn player-only px-3.5 py-2 text-xs sm:text-sm font-bold rounded-t-xl whitespace-nowrap text-[#FEF3C7] hover:bg-white/10 cursor-pointer">🎰 Automat</button>
@@ -147,6 +148,43 @@
 
   <!-- HLAVNÍ OBSAH -->
   <main id="app-main" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6 no-print">
+
+    <!-- 0. ÚVODNÍ OBRAZOVKA HRÁČE (VYSVĚTLENÍ HER + LIŠTA VPRAVO) -->
+    <section id="tab-home" class="tab-panel player-only">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div class="lg:col-span-2 bg-white rounded-3xl border-4 border-[#FBBF24] p-6 sm:p-8 shadow-xl space-y-5">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-[#8B0000]">Vítej v Salima's bets! 🎉</h2>
+            <p class="text-sm text-stone-600 mt-1">
+              Tvůj aktuální <strong>bank = tvoje sleva v Kč</strong> na celý slevový bazar. V minihrách můžeš slevu zvýšit, nebo ji taky ztratit. Na konci klikni na <strong>🏁 Ukončit hraní</strong> a ukaž výslednou slevu obsluze.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🎲 Losování (20 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Osudí 300 čísel. Může padnout sleva 1 až 100 Kč (nebo nic).</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🎡 Kolo osudu (15 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Zatoč kolem a vyhraj až 50 Kč přímo do banku.</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🎁 9 Truhel (25 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Vyber si jednu truhlu a odhal skrytou slevu až 60 Kč.</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🎰 Zlatý automat (20 Kč)</b><div class="text-stone-600 text-xs mt-0.5">2 stejné symboly = 25 Kč, 3 stejné = jackpot 80 Kč!</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🎯 Ruleta (10–50 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Vsaď na barvu, sudou/lichou, tucet (3×) nebo číslo (36×).</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🟢 Plinko (5–50 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Pusť kuličku mezi kolíky – na krajích jsou násobky až 5×!</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🃏 Blackjack (10–100 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Dostaň se blíž k 21 než krupiér, ale nepřetáhni. Výhra 2×.</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200"><b class="text-[#8B0000]">🎟️ Stírací los (20 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Setři stříbrnou plochu a odhal okamžitou slevu až 60 Kč.</div></div>
+            <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/60 border border-amber-200 sm:col-span-2"><b class="text-[#8B0000]">⬆️ Vyšší / Nižší (10 Kč)</b><div class="text-stone-600 text-xs mt-0.5">Uhádni, jestli bude další karta vyšší nebo nižší. Výhra = 18 Kč.</div></div>
+          </div>
+        </div>
+        <aside class="bg-gradient-to-br from-[#8B0000] to-[#7F1D1D] rounded-3xl border-4 border-[#FBBF24] p-5 shadow-xl text-white space-y-2.5">
+          <h3 class="text-lg font-black text-[#FEF3C7] text-center mb-3">🎮 Vyber si minihru</h3>
+          <button type="button" onclick="openTab('draw')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🎲 Losování (20 Kč)</button>
+          <button type="button" onclick="openTab('wheel')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🎡 Kolo osudu (15 Kč)</button>
+          <button type="button" onclick="openTab('chests')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🎁 9 Truhel (25 Kč)</button>
+          <button type="button" onclick="openTab('slots')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🎰 Zlatý automat (20 Kč)</button>
+          <button type="button" onclick="openTab('roulette')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🎯 Ruleta (0–36)</button>
+          <button type="button" onclick="openTab('plinko')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🟢 Plinko (až 5×)</button>
+          <button type="button" onclick="openTab('blackjack')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🃏 Blackjack (2×)</button>
+          <button type="button" onclick="openTab('scratch')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">🎟️ Stírací los (20 Kč)</button>
+          <button type="button" onclick="openTab('hilo')" class="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FBBF24] hover:text-[#450A0A] font-bold transition cursor-pointer">⬆️ Vyšší / Nižší (10 Kč)</button>
+        </aside>
+      </div>
+    </section>
 
     <!-- 1. LOSOVÁNÍ -->
     <section id="tab-draw" class="tab-panel space-y-6">
@@ -471,7 +509,7 @@
   <!-- MODAL: DOBITÍ KREDITU -->
   <div id="credit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 no-print">
     <div class="bg-[#FFFBEB] rounded-3xl max-w-md w-full border-4 border-[#FBBF24] p-6 shadow-2xl space-y-4">
-      <h2 class="text-xl font-black text-[#8B0000] text-center">💰 Správa banku (PIN 1234)</h2>
+      <h2 class="text-xl font-black text-[#8B0000] text-center">💰 Správa banku (PIN 6767)</h2>
       <form id="credit-pin-form" class="flex gap-2">
         <input id="credit-pin-input" type="password" inputmode="numeric" placeholder="PIN obsluhy" class="flex-1 px-4 py-2 rounded-xl border-2 border-[#D97706]/60 bg-white font-bold" />
         <button type="submit" class="bg-[#8B0000] text-[#FEF3C7] font-bold px-4 py-2 rounded-xl cursor-pointer">Odemknout</button>
@@ -513,7 +551,7 @@
 
   <script>
     const STORAGE_KEY = 'salimas_bets_bazar_v1';
-    const ADMIN_PIN = '1234';
+    const ADMIN_PIN = '6767';
     const TOTAL_TICKETS = 300;
 
     // Slevy na bazar (bez písniček, jen Kč nebo Nic)
@@ -873,6 +911,12 @@
       saveState(); renderAll();
       if (currentRole === 'player' && state.cloudUrl) syncActivePlayer();
     }
+    function recordPayout(gameKey, amt) {
+      state.credit += amt;
+      if (state.casinoStats[gameKey]) state.casinoStats[gameKey].out += amt;
+      pushCloudEvent('events', { game: gameKey, inAmt: 0, outAmt: amt, cls: state.currentClass || 'Hráč' });
+      saveState(); renderAll();
+    }
 
     // --- PŘIHLÁŠENÍ / ROLE ---
     function openLogin(mode) {
@@ -923,7 +967,12 @@
             }
           }, 4000);
         }
-        openTab('draw');
+        // Vynutíme skrytí všech obslužných záložek a otevřeme úvodní přehled hráče
+        ['stats', 'list', 'settings'].forEach(id => {
+          const p = document.getElementById(`tab-${id}`);
+          if (p) p.classList.add('hidden');
+        });
+        openTab('home');
       } else {
         document.getElementById('header-role-label').textContent = 'Režim obsluhy';
         if (state.cloudUrl) pullCloudStats();
@@ -1017,12 +1066,18 @@
 
     // --- ZÁLOŽKY ---
     function openTab(t) {
+      if (currentRole === 'player' && ['stats', 'list', 'settings'].includes(t)) t = 'home';
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const panel = document.getElementById(`tab-${t}`);
       if (panel) panel.classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => {
-        if (b.dataset.tab === t) b.classList.add('bg-[#FFFBEB]', 'text-[#8B0000]');
-        else { b.classList.remove('bg-[#FFFBEB]', 'text-[#8B0000]'); }
+        if (b.dataset.tab === t) {
+          b.classList.add('bg-[#FFFBEB]', 'text-[#8B0000]');
+          b.classList.remove('text-[#FEF3C7]');
+        } else {
+          b.classList.remove('bg-[#FFFBEB]', 'text-[#8B0000]');
+          b.classList.add('text-[#FEF3C7]');
+        }
       });
       currentTrack = TRACK_CHORDS[t] ? t : 'default';
       if (musicOn) startMusicLoop();
@@ -1169,7 +1224,7 @@
       if (isSlotSpin || !chargeGame(20, 'slots')) return;
       isSlotSpin = true;
       const r = Math.random();
-      let resIdx;
+      let resIdx = r < 0.12 ? [0,0,0].map(() => Math.floor(Math.random()*5)) : (r < 0.4 ? [0,0,1] : [0,1,2]);
       if (r < 0.12) { const x = Math.floor(Math.random()*5); resIdx = [x,x,x]; }
       else if (r < 0.4) { const x = Math.floor(Math.random()*5); const y = (x+1)%5; resIdx = shuffle([x,x,y]); }
       else { resIdx = shuffle([0,1,2,3,4]).slice(0,3); }
@@ -1206,6 +1261,7 @@
         ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.fillText(String(i), r - 8, 4);
         ctx.restore();
       }
+      // Bílá kulička
       const bx = cx + Math.cos(ballAngle) * (r - 28), by = cx + Math.sin(ballAngle) * (r - 28);
       ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = '#450A0A'; ctx.stroke();
@@ -1260,44 +1316,74 @@
       })(t0);
     });
 
-    // --- 6. PLINKO ---
-    const PLINKO_MULTS = [3, 1.5, 1, 0.5, 0.2, 0.5, 1, 1.5, 3];
+    // --- 6. PLINKO (reálnější odrazy a spravedlivější násobky) ---
+    const PLINKO_MULTS = [5, 2, 1.2, 0.8, 0.5, 0.8, 1.2, 2, 5];
+    const PLINKO_ROWS = 8;
+    const PLINKO_START_Y = 42;
+    const PLINKO_ROW_GAP = 34;
+    const PLINKO_COL_GAP = 42;
     let plinkoBalls = [], plinkoLoopId = null;
+
+    function getPlinkoPegs(c) {
+      const pegs = [];
+      for (let row = 0; row < PLINKO_ROWS; row++) {
+        const y = PLINKO_START_Y + row * PLINKO_ROW_GAP;
+        const count = row + 3;
+        for (let col = 0; col < count; col++) {
+          const x = c.width / 2 + (col - (count - 1) / 2) * PLINKO_COL_GAP;
+          pegs.push({ x, y });
+        }
+      }
+      return pegs;
+    }
+
     function drawPlinko() {
       const c = document.getElementById('plinko-canvas'); if (!c) return;
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
+      // Kolíky
       ctx.fillStyle = '#FDE68A';
-      for (let row = 0; row < 7; row++) {
-        const y = 50 + row * 38;
-        for (let col = 0; col <= row + 2; col++) {
-          const x = c.width / 2 + (col - (row + 2) / 2) * 44;
-          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
-        }
-      }
+      getPlinkoPegs(c).forEach(p => {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+      // Slot násobky
       const sw = c.width / PLINKO_MULTS.length;
       PLINKO_MULTS.forEach((m, i) => {
-        ctx.fillStyle = m >= 1.5 ? '#B91C1C' : '#92400E';
+        ctx.fillStyle = m >= 5 ? '#DC2626' : (m >= 2 ? '#EA580C' : (m >= 1.2 ? '#059669' : '#78350F'));
         ctx.fillRect(i * sw + 2, c.height - 34, sw - 4, 30);
-        ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 12px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#FEF3C7'; ctx.font = '900 12px Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(`${m}×`, i * sw + sw / 2, c.height - 15);
       });
+      // Kuličky
       plinkoBalls.forEach(b => {
-        ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fillStyle = '#34D399'; ctx.fill();
+        ctx.beginPath(); ctx.arc(b.x, b.y, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#34D399'; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#ECFDF5'; ctx.stroke();
       });
     }
+
     function stepPlinko() {
       const c = document.getElementById('plinko-canvas');
+      const pegs = getPlinkoPegs(c);
       plinkoBalls.forEach(b => {
-        b.vy += 0.14; b.x += b.vx; b.y += b.vy;
-        b.vx += (c.width / 2 - b.x) * 0.0005;
-        if (b.x < 12 || b.x > c.width - 12) b.vx *= -0.7;
-        for (let row = 0; row < 7; row++) {
-          const py = 50 + row * 38;
-          for (let col = 0; col <= row + 2; col++) {
-            const px = c.width / 2 + (col - (row + 2) / 2) * 44;
-            const dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy);
-            if (d < 11) { b.vy = Math.abs(b.vy) * -0.4; b.vx = (dx / d) * 1.4 + (Math.random() - 0.5) * 0.6; b.y = py - 11; }
+        // Kulička padá po skutečných náhodných odrazech 50/50 bez stáčení do středu
+        b.vy += 0.22;
+        b.vx *= 0.992;
+        b.x += b.vx;
+        b.y += b.vy;
+        if (b.x < 12) { b.x = 12; b.vx = Math.abs(b.vx) * 0.7; }
+        if (b.x > c.width - 12) { b.x = c.width - 12; b.vx = -Math.abs(b.vx) * 0.7; }
+
+        for (let i = 0; i < pegs.length; i++) {
+          const p = pegs[i];
+          const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
+          if (d < 12 && d > 0) {
+            const nx = dx / d, ny = dy / d;
+            b.x = p.x + nx * 12;
+            b.y = p.y + ny * 12;
+            const side = Math.abs(dx) < 1.2 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(dx);
+            b.vx = side * (1.25 + Math.random() * 0.65);
+            b.vy = -Math.abs(b.vy) * 0.35;
           }
         }
       });
@@ -1305,7 +1391,10 @@
       finished.forEach(b => {
         const idx = Math.max(0, Math.min(PLINKO_MULTS.length - 1, Math.floor(b.x / (c.width / PLINKO_MULTS.length))));
         const win = Math.round(b.bet * PLINKO_MULTS[idx]);
-        if (win > 0) { recordPayout('plinko', win); playWinSfx(); }
+        if (win > 0) {
+          recordPayout('plinko', win);
+          if (PLINKO_MULTS[idx] >= 2) { playWinSfx(); launchConfetti(); }
+        }
         document.getElementById('plinko-result').textContent = `Kulička dopadla na ${PLINKO_MULTS[idx]}× → +${win} Kč!`;
       });
       plinkoBalls = plinkoBalls.filter(b => b.y < c.height - 36);
@@ -1313,10 +1402,17 @@
       if (plinkoBalls.length) plinkoLoopId = requestAnimationFrame(stepPlinko);
       else plinkoLoopId = null;
     }
+
     document.getElementById('btn-drop-plinko').addEventListener('click', () => {
       const bet = parseInt(document.getElementById('plinko-bet').value, 10);
       if (!chargeGame(bet, 'plinko')) return;
-      plinkoBalls.push({ x: 230 + (Math.random() - 0.5) * 14, y: 18, vx: (Math.random() - 0.5) * 1.2, vy: 0.5, bet });
+      plinkoBalls.push({
+        x: 230 + (Math.random() - 0.5) * 18,
+        y: 16,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: 0.4,
+        bet
+      });
       if (!plinkoLoopId) stepPlinko();
     });
 
@@ -1426,6 +1522,7 @@
         return `<div class="flex justify-between p-2 rounded-xl bg-[#FEF3C7]/60 border border-amber-200"><span><b>#${h.num}</b> ${p.icon} ${p.label}</span></div>`;
       }).join('') || '<div class="text-stone-400 text-center py-4">Zatím nic.</div>';
 
+      // Statistiky casina
       let totalIn = 0, totalOut = 0;
       document.getElementById('casino-stats-tbody').innerHTML = Object.keys(GAME_LABELS).map(k => {
         const s = state.casinoStats[k] || { in: 0, out: 0 };
