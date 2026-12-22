@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Salima's bets – Slevový bazar (Učebna 208)</title>
+  <title>Salima's bets – Slevový bazar</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -83,7 +83,7 @@
       Salima's bets
     </h1>
     <p class="text-base sm:text-xl text-[#FDE68A] font-semibold max-w-md mb-8">
-      Slevový bazar • Učebna 208<br/>
+      Slevový bazar - Všechny výdělky jdou na podporu Salimy<br/>
       <span class="text-sm text-[#FEF3C7]/80">Vyhraj slevu na nákup v bazaru a zkus ji znásobit v minihrách!</span>
     </p>
     <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md justify-center">
@@ -103,7 +103,6 @@
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FBBF24] to-[#D97706] text-[#450A0A] flex items-center justify-center text-xl border-2 border-[#FEF3C7] shrink-0">🎟️</div>
         <div>
           <div class="text-lg sm:text-xl font-black text-[#FEF3C7] leading-tight">Salima's bets</div>
-          <div id="header-role-label" class="text-[11px] text-[#FDE68A] font-bold">Učebna 208</div>
         </div>
       </div>
 
@@ -167,12 +166,6 @@
             </button>
           </div>
           <div id="result-panel" class="hidden"></div>
-          <div class="bg-[#FEF3C7]/60 rounded-3xl border-2 border-[#FBBF24]/70 p-5">
-            <form id="manual-form" class="flex flex-col sm:flex-row gap-3">
-              <input id="manual-input" type="number" min="1" max="300" placeholder="Ruční zadání čísla (1–300)" class="flex-1 text-center sm:text-left text-xl font-black px-4 py-3 rounded-2xl border-2 border-[#D97706]/50 bg-white outline-none" />
-              <button type="submit" class="bg-[#8B0000] hover:bg-[#7F1D1D] text-[#FEF3C7] font-extrabold px-6 py-3 rounded-2xl cursor-pointer">Vyhodnotit</button>
-            </form>
-          </div>
         </div>
         <aside class="bg-white rounded-3xl border-2 border-[#FBBF24]/60 p-5 shadow-md">
           <div class="flex items-center justify-between mb-3">
@@ -535,10 +528,18 @@
     ];
 
     const GAME_LABELS = {
-      draw: '🎲 Losování', wheel: '🎡 Kolo osudu', chests: '🎁 9 Truhel',
-      slots: '🎰 Automat', roulette: '🎯 Ruleta', plinko: '🟢 Plinko',
-      blackjack: '🃏 Blackjack', scratch: '🎟️ Stírací los', hilo: '⬆️ Vyšší/Nižší'
+      draw: '🎲 Losování',
+      wheel: '🎡 Kolo osudu',
+      chests: '🎁 9 Truhel',
+      slots: '🎰 Zlatý automat',
+      roulette: '🎯 Ruleta',
+      plinko: '🟢 Plinko',
+      blackjack: '🃏 Blackjack',
+      scratch: '🎟️ Stírací los',
+      hilo: '⬆️ Vyšší/Nižší'
     };
+
+    const DEFAULT_CLOUD_URL = 'https://salimasbets-default-rtdb.europe-west1.firebasedatabase.app';
 
     const getEmptyStats = () => {
       const s = {};
@@ -549,7 +550,7 @@
     let state = {
       mapping: {}, history: [], credit: 0, currentClass: '',
       sessionWins: [], hallOfFame: [], casinoStats: getEmptyStats(),
-      cloudUrl: 'https://salimasbets-default-rtdb.europe-west1.firebasedatabase.app', sessionId: ''
+      cloudUrl: DEFAULT_CLOUD_URL, sessionId: ''
     };
     let currentRole = null; // 'player' | 'admin'
     let loginMode = 'player';
@@ -742,10 +743,12 @@
           state = {
             ...state,
             ...parsed,
+            cloudUrl: (parsed.cloudUrl && parsed.cloudUrl.trim()) ? parsed.cloudUrl.trim() : DEFAULT_CLOUD_URL,
             casinoStats: { ...getEmptyStats(), ...(parsed.casinoStats || {}) }
           };
         }
       } catch (e) {}
+      if (!state.cloudUrl) state.cloudUrl = DEFAULT_CLOUD_URL;
       if (!state.mapping || Object.keys(state.mapping).length < TOTAL_TICKETS) {
         state.mapping = buildMapping();
         saveState();
@@ -869,12 +872,6 @@
       pushCloudEvent('events', { game: gameKey, inAmt: 0, outAmt: amt, cls: state.currentClass || 'Hráč' });
       saveState(); renderAll();
       if (currentRole === 'player' && state.cloudUrl) syncActivePlayer();
-    }
-    function recordPayout(gameKey, amt) {
-      state.credit += amt;
-      if (state.casinoStats[gameKey]) state.casinoStats[gameKey].out += amt;
-      pushCloudEvent('events', { game: gameKey, inAmt: 0, outAmt: amt, cls: state.currentClass || 'Hráč' });
-      saveState(); renderAll();
     }
 
     // --- PŘIHLÁŠENÍ / ROLE ---
@@ -1101,13 +1098,6 @@
       })(start);
     });
 
-    document.getElementById('manual-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const num = parseInt(document.getElementById('manual-input').value, 10);
-      if (num >= 1 && num <= TOTAL_TICKETS) { handleTicket(num); document.getElementById('manual-input').value = ''; }
-      else toast('Zadej číslo od 1 do 300.');
-    });
-
     // --- 2. KOLO OSUDU ---
     const WHEEL_SEGS = [
       { label: '0 Kč', val: 0, color: '#57534E' }, { label: '10 Kč', val: 10, color: '#D97706' },
@@ -1179,7 +1169,7 @@
       if (isSlotSpin || !chargeGame(20, 'slots')) return;
       isSlotSpin = true;
       const r = Math.random();
-      let resIdx = r < 0.12 ? [0,0,0].map(() => Math.floor(Math.random()*5)) : (r < 0.4 ? [0,0,1] : [0,1,2]);
+      let resIdx;
       if (r < 0.12) { const x = Math.floor(Math.random()*5); resIdx = [x,x,x]; }
       else if (r < 0.4) { const x = Math.floor(Math.random()*5); const y = (x+1)%5; resIdx = shuffle([x,x,y]); }
       else { resIdx = shuffle([0,1,2,3,4]).slice(0,3); }
@@ -1216,7 +1206,6 @@
         ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.fillText(String(i), r - 8, 4);
         ctx.restore();
       }
-      // Bílá kulička
       const bx = cx + Math.cos(ballAngle) * (r - 28), by = cx + Math.sin(ballAngle) * (r - 28);
       ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = '#450A0A'; ctx.stroke();
@@ -1278,7 +1267,6 @@
       const c = document.getElementById('plinko-canvas'); if (!c) return;
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
-      // Kolíky
       ctx.fillStyle = '#FDE68A';
       for (let row = 0; row < 7; row++) {
         const y = 50 + row * 38;
@@ -1287,7 +1275,6 @@
           ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
         }
       }
-      // Slot násobky
       const sw = c.width / PLINKO_MULTS.length;
       PLINKO_MULTS.forEach((m, i) => {
         ctx.fillStyle = m >= 1.5 ? '#B91C1C' : '#92400E';
@@ -1295,7 +1282,6 @@
         ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 12px Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(`${m}×`, i * sw + sw / 2, c.height - 15);
       });
-      // Kuličky
       plinkoBalls.forEach(b => {
         ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fillStyle = '#34D399'; ctx.fill();
       });
@@ -1304,7 +1290,6 @@
       const c = document.getElementById('plinko-canvas');
       plinkoBalls.forEach(b => {
         b.vy += 0.14; b.x += b.vx; b.y += b.vy;
-        // Jemná dostředivá síla
         b.vx += (c.width / 2 - b.x) * 0.0005;
         if (b.x < 12 || b.x > c.width - 12) b.vx *= -0.7;
         for (let row = 0; row < 7; row++) {
@@ -1441,7 +1426,6 @@
         return `<div class="flex justify-between p-2 rounded-xl bg-[#FEF3C7]/60 border border-amber-200"><span><b>#${h.num}</b> ${p.icon} ${p.label}</span></div>`;
       }).join('') || '<div class="text-stone-400 text-center py-4">Zatím nic.</div>';
 
-      // Statistiky casina
       let totalIn = 0, totalOut = 0;
       document.getElementById('casino-stats-tbody').innerHTML = Object.keys(GAME_LABELS).map(k => {
         const s = state.casinoStats[k] || { in: 0, out: 0 };
@@ -1452,20 +1436,43 @@
       const totalNet = totalIn - totalOut;
       document.getElementById('stat-total-in').textContent = `${totalIn} Kč`;
       document.getElementById('stat-total-out').textContent = `${totalOut} Kč`;
-      document.getElementById('stat-total-net').textContent = `${totalNet >= 0 ? '+' : ''}${totalNet} Kč`;
+      const netEl = document.getElementById('stat-total-net');
+      netEl.textContent = `${totalNet >= 0 ? '+' : ''}${totalNet} Kč`;
+      netEl.className = `text-3xl font-black mt-1 ${totalNet >= 0 ? 'text-emerald-700' : 'text-red-700'}`;
 
-      document.getElementById('hall-of-fame-list').innerHTML = state.hallOfFame.length
-        ? state.hallOfFame.map((h, i) => `<div class="flex justify-between p-2.5 rounded-xl bg-[#FEF3C7]/70 border border-[#FBBF24]"><b>${i + 1}. ${h.name}</b><span class="font-black text-[#8B0000]">${h.val} Kč</span></div>`).join('')
-        : '<div class="text-stone-400">Zatím žádné zápisy.</div>';
+      document.getElementById('hall-of-fame-list').innerHTML = (state.hallOfFame || []).length
+        ? state.hallOfFame.slice(0, 5).map((h, i) => `
+            <div class="flex justify-between items-center p-2.5 rounded-xl bg-[#FEF3C7]/70 border border-[#FBBF24]">
+              <span class="font-bold">${i + 1}. ${h.name}</span>
+              <span class="font-black text-emerald-800">${Number(h.val || 0).toLocaleString('cs-CZ')} Kč</span>
+            </div>
+          `).join('')
+        : '<div class="text-stone-400">Zatím žádní výherci.</div>';
 
-      document.getElementById('list-grid').innerHTML = Array.from({ length: TOTAL_TICKETS }, (_, i) => {
-        const p = getPrize(state.mapping[i + 1]);
-        return `<div class="p-1.5 rounded-lg border border-amber-200 bg-[#FFFBEB] text-center"><b>#${i + 1}</b> ${p.icon} ${p.val > 0 ? p.val + ' Kč' : 'Nic'}</div>`;
-      }).join('');
+      const listGrid = document.getElementById('list-grid');
+      if (listGrid) {
+        listGrid.innerHTML = Array.from({ length: TOTAL_TICKETS }, (_, i) => {
+          const p = getPrize(state.mapping[i + 1]);
+          return `<div class="p-1.5 rounded-lg border ${p.val > 0 ? 'bg-amber-50 border-amber-300' : 'bg-stone-50 border-stone-200 text-stone-400'}"><b>#${i + 1}</b> ${p.icon} ${p.label}</div>`;
+        }).join('');
+      }
     }
 
-    document.getElementById('btn-reset-stats').addEventListener('click', () => {
-      state.casinoStats = getEmptyStats(); state.hallOfFame = []; saveState(); renderAll(); toast('Statistiky vynulovány.');
+    document.getElementById('btn-reset-stats').addEventListener('click', async () => {
+      state.casinoStats = getEmptyStats();
+      state.hallOfFame = [];
+      saveState();
+      const base = normalizeCloudUrl(state.cloudUrl);
+      if (base) {
+        try {
+          await Promise.all([
+            fetch(`${base}/events.json`, { method: 'DELETE' }),
+            fetch(`${base}/hallOfFame.json`, { method: 'DELETE' })
+          ]);
+        } catch (e) {}
+      }
+      renderAll();
+      toast('Statistiky vynulovány (i online).');
     });
     document.getElementById('btn-reshuffle').addEventListener('click', () => {
       state.mapping = buildMapping(); saveState(); renderAll(); toast('300 čísel nově promícháno!');
