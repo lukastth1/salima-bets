@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Salima's bets – Slevový bazar</title>
+  <title>Salima's bets – Vánoční bazar</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -83,8 +83,8 @@
       Salima's bets
     </h1>
     <p class="text-base sm:text-xl text-[#FDE68A] font-semibold max-w-md mb-8">
-      Vyhraj slevu<br/>
-      <span class="text-sm text-[#FEF3C7]/80">Vyhraj slevu na nákup v bazaru a zkus ji znásobit v minihrách!</span>
+      🎄 Vánoční bazar<br/>
+      <span class="text-sm text-[#FEF3C7]/80">Vyhraj slevu na vánoční bazar a zkus ji zdvojnásobit v minihrách!</span>
     </p>
     <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md justify-center">
       <button id="btn-start-player" type="button" class="flex-1 bg-gradient-to-b from-[#FDE68A] via-[#FBBF24] to-[#D97706] hover:brightness-105 text-[#450A0A] font-black text-xl px-8 py-4 rounded-2xl shadow-2xl border-b-4 border-[#92400E] cursor-pointer">
@@ -103,6 +103,7 @@
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FBBF24] to-[#D97706] text-[#450A0A] flex items-center justify-center text-xl border-2 border-[#FEF3C7] shrink-0">🎟️</div>
         <div>
           <div class="text-lg sm:text-xl font-black text-[#FEF3C7] leading-tight">Salima's bets</div>
+          <div id="header-role-label" class="text-[11px] text-[#FDE68A] font-bold">Vánoční bazar</div>
         </div>
       </div>
 
@@ -156,7 +157,7 @@
           <div>
             <h2 class="text-2xl sm:text-3xl font-black text-[#8B0000]">Vítej v Salima's bets! 🎉</h2>
             <p class="text-sm text-stone-600 mt-1">
-              Tvůj aktuální <strong>bank = tvoje sleva v Kč</strong> na celý slevový bazar. V minihrách můžeš slevu zvýšit, nebo ji taky ztratit. Na konci klikni na <strong>🏁 Ukončit hraní</strong> a ukaž výslednou slevu obsluze.
+              Tvůj aktuální <strong>bank = tvoje sleva v Kč</strong> na celý vánoční bazar. V minihrách můžeš slevu zdvojnásobit, nebo ji taky ztratit. Na konci klikni na <strong>🏁 Ukončit hraní</strong> a ukaž výslednou slevu obsluze.
             </p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -509,7 +510,7 @@
   <!-- MODAL: DOBITÍ KREDITU -->
   <div id="credit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 no-print">
     <div class="bg-[#FFFBEB] rounded-3xl max-w-md w-full border-4 border-[#FBBF24] p-6 shadow-2xl space-y-4">
-      <h2 class="text-xl font-black text-[#8B0000] text-center">💰 Správa banku (PIN 6767)</h2>
+      <h2 class="text-xl font-black text-[#8B0000] text-center">💰 Správa banku (PIN 1234)</h2>
       <form id="credit-pin-form" class="flex gap-2">
         <input id="credit-pin-input" type="password" inputmode="numeric" placeholder="PIN obsluhy" class="flex-1 px-4 py-2 rounded-xl border-2 border-[#D97706]/60 bg-white font-bold" />
         <button type="submit" class="bg-[#8B0000] text-[#FEF3C7] font-bold px-4 py-2 rounded-xl cursor-pointer">Odemknout</button>
@@ -546,12 +547,24 @@
     </div>
   </div>
 
+  <!-- MODAL: POTVRZENÍ VYNULOVÁNÍ STATISTIK -->
+  <div id="reset-stats-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 no-print">
+    <div class="bg-[#FFFBEB] rounded-3xl max-w-sm w-full border-4 border-rose-500 p-6 shadow-2xl space-y-4 text-center">
+      <h2 class="text-xl font-black text-rose-800">⚠️ Vynulovat statistiky?</h2>
+      <p class="text-sm text-stone-600">Tímto smažeš všechny statistiky her i Síň slávy (včetně online databáze).</p>
+      <div class="flex gap-2 pt-2">
+        <button id="btn-cancel-reset-stats" type="button" class="flex-1 py-2.5 rounded-xl font-bold bg-stone-200 text-stone-700 cursor-pointer">Zrušit</button>
+        <button id="btn-confirm-reset-stats" type="button" class="flex-1 py-2.5 rounded-xl font-black bg-rose-700 hover:bg-rose-800 text-white cursor-pointer">Ano, vynulovat</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#450A0A] text-[#FEF3C7] border-2 border-[#FBBF24] text-sm font-bold px-5 py-3 rounded-2xl shadow-xl no-print"></div>
   <section id="print-sheet" class="hidden bg-white p-4"></section>
 
   <script>
     const STORAGE_KEY = 'salimas_bets_bazar_v1';
-    const ADMIN_PIN = '6767';
+    const ADMIN_PIN = '1234';
     const TOTAL_TICKETS = 300;
 
     // Slevy na bazar (bez písniček, jen Kč nebo Nic)
@@ -910,12 +923,6 @@
       pushCloudEvent('events', { game: gameKey, inAmt: 0, outAmt: amt, cls: state.currentClass || 'Hráč' });
       saveState(); renderAll();
       if (currentRole === 'player' && state.cloudUrl) syncActivePlayer();
-    }
-    function recordPayout(gameKey, amt) {
-      state.credit += amt;
-      if (state.casinoStats[gameKey]) state.casinoStats[gameKey].out += amt;
-      pushCloudEvent('events', { game: gameKey, inAmt: 0, outAmt: amt, cls: state.currentClass || 'Hráč' });
-      saveState(); renderAll();
     }
 
     // --- PŘIHLÁŠENÍ / ROLE ---
@@ -1479,6 +1486,15 @@
       resetScratch();
     });
     let scratching = false;
+    function getScratchPercent() {
+      const img = sCtx.getImageData(0, 0, sCanvas.width, sCanvas.height).data;
+      let cleared = 0, total = 0;
+      for (let i = 3; i < img.length; i += 16) {
+        total++;
+        if (img[i] === 0) cleared++;
+      }
+      return total ? (cleared / total) * 100 : 0;
+    }
     function doScratch(e) {
       if (!scratching || scratchPaid) return;
       const rect = sCanvas.getBoundingClientRect();
@@ -1486,10 +1502,11 @@
       const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
       sCtx.globalCompositeOperation = 'destination-out';
       sCtx.beginPath(); sCtx.arc(x * (sCanvas.width / rect.width), y * (sCanvas.height / rect.height), 24, 0, Math.PI * 2); sCtx.fill();
-      if (!scratchPaid) {
+      if (!scratchPaid && getScratchPercent() >= 35) {
         scratchPaid = true;
+        sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
         if (scratchPrize > 0) { recordPayout('scratch', scratchPrize); playWinSfx(); launchConfetti(); toast(`Setřel jsi +${scratchPrize} Kč!`); }
-        else playSadSfx();
+        else { playSadSfx(); toast('Tentokrát nic.'); }
       }
     }
     sCanvas.addEventListener('mousedown', () => scratching = true);
@@ -1555,7 +1572,17 @@
       }
     }
 
-    document.getElementById('btn-reset-stats').addEventListener('click', async () => {
+    document.getElementById('btn-reset-stats').addEventListener('click', () => {
+      document.getElementById('reset-stats-modal').classList.remove('hidden');
+      document.getElementById('reset-stats-modal').classList.add('flex');
+    });
+    document.getElementById('btn-cancel-reset-stats').addEventListener('click', () => {
+      document.getElementById('reset-stats-modal').classList.add('hidden');
+      document.getElementById('reset-stats-modal').classList.remove('flex');
+    });
+    document.getElementById('btn-confirm-reset-stats').addEventListener('click', async () => {
+      document.getElementById('reset-stats-modal').classList.add('hidden');
+      document.getElementById('reset-stats-modal').classList.remove('flex');
       state.casinoStats = getEmptyStats();
       state.hallOfFame = [];
       saveState();
