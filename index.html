@@ -778,24 +778,47 @@
         toast('Chyba při odesílání kreditu.');
       }
     };
+    window.adminTopupUserPrompt = function(sid, clsName) {
+      const val = prompt(`Kolik Kč chceš přidat hráči "${clsName}"?`, '50');
+      if (val === null) return;
+      const num = parseInt(val, 10);
+      if (!isNaN(num) && num !== 0) window.adminTopupUser(sid, num);
+    };
+    window.adminKickUser = async function(sid, clsName) {
+      const base = normalizeCloudUrl(state.cloudUrl);
+      if (!base || !sid) return;
+      try {
+        await Promise.all([
+          fetch(`${base}/activeUsers/${sid}.json`, { method: 'DELETE' }),
+          fetch(`${base}/kickedUsers/${sid}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ time: Date.now() })
+          })
+        ]);
+        delete activeUsersCache[sid];
+        renderActiveUsers();
+        toast(`Hráč "${clsName}" byl vyhozen.`);
+      } catch (e) {
+        toast('Chyba při vyhazování hráče.');
+      }
+    };
     function renderSavedCodes() {
       const container = document.getElementById('saved-codes-list');
       if (!container) return;
-      const entries = Object.entries(savedCodesCache || {}).filter(([, c]) => c && c.cls !== undefined);
+      const entries = Object.entries(savedCodesCache || {}).filter(([, c]) => c && c.cls);
       if (!entries.length) {
-        container.innerHTML = '<div class="text-stone-400">Momentálně nejsou žádné uložené kódy.</div>';
+        container.innerHTML = '<div class="text-stone-400">Žádné uložené kódy.</div>';
         return;
       }
       entries.sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
       container.innerHTML = entries.map(([code, c]) => `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-sky-50/70 border border-sky-300">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-sky-50 border border-sky-300">
           <div>
             <div class="font-black text-[#8B0000]">${c.cls}</div>
             <div class="text-xs font-bold text-stone-600">Zůstatek: <span class="text-emerald-800 font-black">${Number(c.credit || 0).toLocaleString('cs-CZ')} Kč</span></div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-xl bg-white border-2 border-sky-400 font-black text-sky-900 tracking-widest text-sm select-all">${code}</span>
-          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-white border-2 border-sky-400 font-black tracking-[0.2em] text-sky-900 text-sm">${code}</div>
         </div>
       `).join('');
     }
@@ -840,6 +863,110 @@
         updateCloudBadge('⚠️ Chyba připojení', false);
       }
     }
+
+    const TRACK_CHORDS = {
+      default:   [[174.6, 220.0, 261.6], [196.0, 246.9, 293.7], [164.8, 196.0, 246.9], [146.8, 174.6, 220.0]],
+      wheel:     [[196.0, 246.9, 293.7], [220.0, 261.6, 329.6]],
+      chests:    [[146.8, 174.6, 220.0], [130.8, 164.8, 196.0]],
+      slots:     [[220.0, 261.6, 329.6], [196.0, 246.9, 293.7]],
+      roulette:  [[164.8, 196.0, 246.9], [146.8, 174.6, 220.0]],
+      plinko:    [[196.0, 246.9, 329.6], [174.6, 220.0, 261.6]],
+      blackjack: [[130.8, 164.8, 196.0], [110.0, 130.8, 164.8]]
+    };
+    function playSoftPad(freqs, dur, vol) {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      freqs.forEach(f => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + dur + 0.05);
+      });
+    }
+    function startMusicLoop() {
+      clearInterval(musicTimer);
+      if (!musicOn) return;
+      let i = 0;
+      const play = () => {
+        const chords = TRACK_CHORDS[currentTrack] || TRACK_CHORDS.default;
+        const vol = (parseInt(document.getElementById('music-volume').value, 10) / 100) * 0.025;
+        if (vol > 0) playSoftPad(chords[i % chords.length], 2.6, vol);
+        i++;
+      };
+      play();
+      musicTimer = setInterval(play, 2800);
+    }
+    document.getElementById('btn-toggle-music').addEventListener('click', () => {
+      musicOn = !musicOn;
+      document.getElementById('btn-toggle-music').textContent = musicOn ? '🔊 Hudba' : '🔇 Hudba';
+      startMusicLoop();
+    });
+
+    function openTab(t) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById(`tab-${t}`);
+      if (panel) panel.classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === t) b.classList.add('bg-[#FFFBEB]', 'text-[#8B0000]');
+        else b.classList.remove('bg-[#FFFBEB]', 'text-[#8B0000]');
+      });
+      currentTrack = TRACK_CHORDS[t] ? t : 'default';
+      if (musicOn) startMusicLoop();
+      if (t === 'wheel') drawWheel();
+      if (t === 'chests') initChests();
+      if (t === 'roulette') drawRouletteWheel();
+      if (t === 'plinko') drawPlinko();
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => openTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btn-back-to-menu').addEventListener('click', () => {
+      document.getElementById('app-header').classList.add('hidden');
+      document.getElementById('app-main').classList.add('hidden');
+      document.getElementById('welcome-screen').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => toast('Celá obrazovka není v tomto náhledu povolena.'));
+        else document.exitFullscreen?.().catch(() => {});
+      } catch (e) { toast('Celá obrazovka není dostupná.'); }
+    });
+
+    document.getElementById('btn-open-credit').addEventListener('click', () => {
+      document.getElementById('credit-controls').classList.add('hidden');
+      document.getElementById('credit-pin-input').value = '';
+      document.getElementById('credit-modal').classList.remove('hidden');
+      document.getElementById('credit-modal').classList.add('flex');
+    });
+    document.getElementById('btn-close-credit').addEventListener('click', () => {
+      document.getElementById('credit-modal').classList.add('hidden');
+      document.getElementById('credit-modal').classList.remove('flex');
+    });
+    document.getElementById('credit-pin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (document.getElementById('credit-pin-input').value === ADMIN_PIN) {
+        document.getElementById('credit-controls').classList.remove('hidden');
+        toast('Správa banku odemčena.');
+      } else toast('Špatný PIN!');
+    });
+    document.querySelectorAll('.topup-quick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.credit += parseInt(btn.dataset.topup, 10);
+        saveState(); renderAll();
+        if (currentRole === 'player' && state.cloudUrl) syncActivePlayer();
+        toast(`Přidáno +${btn.dataset.topup} Kč.`);
+      });
+    });
+    document.getElementById('btn-reset-credit').addEventListener('click', () => {
+      state.credit = 0; saveState(); renderAll();
+      if (currentRole === 'player' && state.cloudUrl) syncActivePlayer();
+      toast('Bank vynulován.');
+    });
     setInterval(() => {
       if (currentRole === 'admin' && state.cloudUrl) pullCloudStats();
     }, 10000);
@@ -1229,6 +1356,328 @@
         if (state.cloudUrl) pullCloudStats();
         openTab('stats');
         renderAll();
+      }
+    });
+
+    // --- 1. LOSOVÁNÍ ---
+    function handleTicket(num) {
+      const prize = getPrize(state.mapping[num]);
+      document.getElementById('drum-number').textContent = `#${num}`;
+      document.getElementById('drum-preview').textContent = `${prize.icon} ${prize.label}`;
+      state.history.unshift({ num, time: Date.now() });
+      if (prize.val > 0) {
+        recordPayout('draw', prize.val);
+        state.sessionWins.push({ icon: prize.icon, label: prize.label, val: prize.val });
+        playWinSfx(); launchConfetti();
+      } else {
+        playSadSfx();
+      }
+      saveState();
+      const panel = document.getElementById('result-panel');
+      panel.classList.remove('hidden');
+      panel.innerHTML = `<div class="bg-white rounded-3xl border-4 border-[#FBBF24] p-6 text-center shadow-xl animate-pop-in">
+        <div class="text-5xl mb-2">${prize.icon}</div>
+        <div class="text-3xl font-black text-[#8B0000]">#${num} – ${prize.label}</div>
+        ${prize.val > 0 ? `<div class="text-sm font-extrabold text-emerald-700 mt-1">+${prize.val} Kč přičteno do banku!</div>` : ''}
+      </div>`;
+      renderAll();
+    }
+
+    document.getElementById('btn-draw').addEventListener('click', () => {
+      if (!chargeGame(20, 'draw')) return;
+      const winner = Math.floor(Math.random() * TOTAL_TICKETS) + 1;
+      const overlay = document.getElementById('flying-overlay'), stage = document.getElementById('flying-stage');
+      const drumNum = document.getElementById('drum-number');
+      drumNum.classList.add('drum-rolling');
+      stage.innerHTML = ''; overlay.classList.add('active');
+
+      const nodes = [];
+      for (let i = 0; i < 65; i++) {
+        const n = i === 0 ? winner : Math.floor(Math.random() * TOTAL_TICKETS) + 1;
+        const el = document.createElement('div');
+        el.className = 'flying-num'; el.textContent = `#${n}`;
+        el.style.fontSize = `${18 + Math.random() * 22}px`;
+        stage.appendChild(el);
+        nodes.push({ el, isWin: i === 0, angle: Math.random() * Math.PI * 2, r: 90 + Math.random() * 260, sp: 0.04 + Math.random() * 0.04 });
+      }
+      const start = performance.now();
+      (function anim(now) {
+        const p = Math.min(1, (now - start) / 1800);
+        drumNum.textContent = `#${Math.floor(Math.random() * TOTAL_TICKETS) + 1}`;
+        nodes.forEach(nd => {
+          nd.angle += nd.sp * (1.5 - p);
+          const x = Math.cos(nd.angle) * nd.r * (1 - p * 0.6);
+          const y = Math.sin(nd.angle) * nd.r * (1 - p * 0.6);
+          nd.el.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`;
+        });
+        if (p < 1) requestAnimationFrame(anim);
+        else {
+          nodes.forEach(nd => {
+            if (nd.isWin) { nd.el.classList.add('winner-chosen'); nd.el.style.fontSize = '3.5rem'; nd.el.style.transform = 'translate(-50%,-50%) scale(1.1)'; }
+            else nd.el.style.opacity = '0';
+          });
+          setTimeout(() => {
+            overlay.classList.remove('active'); drumNum.classList.remove('drum-rolling');
+            handleTicket(winner);
+          }, 700);
+        }
+      })(start);
+    });
+
+    // --- 2. KOLO OSUDU ---
+    const WHEEL_SEGS = [
+      { label: '0 Kč', val: 0, color: '#57534E' }, { label: '10 Kč', val: 10, color: '#D97706' },
+      { label: '25 Kč', val: 25, color: '#047857' }, { label: '5 Kč', val: 5, color: '#991B1B' },
+      { label: '50 Kč', val: 50, color: '#6D28D9' }, { label: '0 Kč', val: 0, color: '#44403C' }
+    ];
+    let wheelAngle = 0, isWheelSpin = false;
+    function drawWheel() {
+      const c = document.getElementById('wheel-canvas'); if (!c) return;
+      const ctx = c.getContext('2d'), cx = c.width / 2, r = cx - 6, sl = Math.PI * 2 / WHEEL_SEGS.length;
+      ctx.clearRect(0, 0, c.width, c.height);
+      WHEEL_SEGS.forEach((s, i) => {
+        const a = wheelAngle + i * sl;
+        ctx.beginPath(); ctx.moveTo(cx, cx); ctx.arc(cx, cx, r, a, a + sl); ctx.closePath();
+        ctx.fillStyle = s.color; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#FBBF24'; ctx.stroke();
+        ctx.save(); ctx.translate(cx, cx); ctx.rotate(a + sl / 2); ctx.textAlign = 'right';
+        ctx.fillStyle = '#FEF3C7'; ctx.font = '900 22px Inter, sans-serif'; ctx.fillText(s.label, r - 24, 8);
+        ctx.restore();
+      });
+    }
+    document.getElementById('btn-spin-wheel').addEventListener('click', () => {
+      if (isWheelSpin || !chargeGame(15, 'wheel')) return;
+      isWheelSpin = true;
+      const startA = wheelAngle, delta = Math.PI * 2 * (5 + Math.random() * 3), t0 = performance.now();
+      (function loop(now) {
+        const t = Math.min(1, (now - t0) / 3000), ease = 1 - Math.pow(1 - t, 3);
+        wheelAngle = startA + delta * ease; drawWheel();
+        if (t < 1) requestAnimationFrame(loop);
+        else {
+          isWheelSpin = false;
+          const sl = Math.PI * 2 / WHEEL_SEGS.length;
+          const norm = (((Math.PI * 1.5 - wheelAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const win = WHEEL_SEGS[Math.floor(norm / sl) % WHEEL_SEGS.length];
+          const res = document.getElementById('wheel-result'); res.classList.remove('hidden');
+          if (win.val > 0) { recordPayout('wheel', win.val); playWinSfx(); launchConfetti(); res.innerHTML = `<div class="bg-[#FEF3C7] text-[#8B0000] font-black text-2xl p-4 rounded-2xl border-4 border-[#FBBF24]">Vyhrál jsi ${win.label}!</div>`; }
+          else { playSadSfx(); res.innerHTML = `<div class="bg-stone-200 text-stone-700 font-black text-xl p-4 rounded-2xl">Tentokrát nic!</div>`; }
+        }
+      })(t0);
+    });
+
+    // --- 3. 9 TRUHEL ---
+    let chestVals = [], chestDone = false;
+    function initChests() {
+      chestDone = false;
+      chestVals = shuffle([0, 0, 0, 10, 15, 25, 40, 60, 0]);
+      document.getElementById('chest-result').classList.add('hidden');
+      document.getElementById('btn-reset-chests').classList.add('hidden');
+      document.getElementById('chests-grid').innerHTML = chestVals.map((_, i) =>
+        `<button type="button" onclick="window.openChest(${i})" id="chest-${i}" class="chest-float bg-gradient-to-b from-[#FEF3C7] to-[#D97706] rounded-2xl border-4 border-[#92400E] p-5 shadow-xl cursor-pointer text-4xl">🎁</button>`
+      ).join('');
+    }
+    window.openChest = function(i) {
+      if (chestDone || !chargeGame(25, 'chests')) return;
+      chestDone = true;
+      const val = chestVals[i], el = document.getElementById(`chest-${i}`);
+      el.textContent = val > 0 ? `${val} Kč` : '💨';
+      el.classList.remove('chest-float');
+      const res = document.getElementById('chest-result'); res.classList.remove('hidden');
+      if (val > 0) { recordPayout('chests', val); playWinSfx(); launchConfetti(); res.innerHTML = `<div class="bg-[#FEF3C7] text-[#8B0000] font-black text-2xl p-4 rounded-2xl border-4 border-[#FBBF24]">Našel jsi slevu ${val} Kč!</div>`; }
+      else { playSadSfx(); res.innerHTML = `<div class="bg-stone-200 text-stone-700 font-black text-xl p-4 rounded-2xl">Prázdná truhla!</div>`; }
+      document.getElementById('btn-reset-chests').classList.remove('hidden');
+    };
+    document.getElementById('btn-reset-chests').addEventListener('click', initChests);
+
+    // --- 4. AUTOMAT ---
+    const SLOT_ICONS = ['👑', '💎', '🍀', '🎯', '🪙'];
+    let isSlotSpin = false;
+    document.getElementById('btn-spin-slots').addEventListener('click', () => {
+      if (isSlotSpin || !chargeGame(20, 'slots')) return;
+      isSlotSpin = true;
+      const r = Math.random();
+      let resIdx;
+      if (r < 0.12) { const x = Math.floor(Math.random()*5); resIdx = [x,x,x]; }
+      else if (r < 0.4) { const x = Math.floor(Math.random()*5); const y = (x+1)%5; resIdx = shuffle([x,x,y]); }
+      else { resIdx = shuffle([0,1,2,3,4]).slice(0,3); }
+
+      const reels = [0,1,2].map(i => document.getElementById(`slot-reel-${i}`));
+      const ints = reels.map(el => setInterval(() => { el.textContent = SLOT_ICONS[Math.floor(Math.random()*5)]; }, 65));
+      [600, 1100, 1600].forEach((d, i) => setTimeout(() => {
+        clearInterval(ints[i]); reels[i].textContent = SLOT_ICONS[resIdx[i]];
+        if (i === 2) {
+          isSlotSpin = false;
+          const out = document.getElementById('slot-result'); out.classList.remove('hidden');
+          const tri = resIdx[0]===resIdx[1] && resIdx[1]===resIdx[2];
+          const pair = !tri && (resIdx[0]===resIdx[1] || resIdx[1]===resIdx[2] || resIdx[0]===resIdx[2]);
+          if (tri) { recordPayout('slots', 80); playWinSfx(); launchConfetti(); out.innerHTML = '<div class="bg-[#FEF3C7] text-[#8B0000] font-black text-2xl p-3 rounded-2xl">JACKPOT +80 Kč!</div>'; }
+          else if (pair) { recordPayout('slots', 25); playWinSfx(); out.innerHTML = '<div class="bg-[#FEF3C7] text-[#8B0000] font-black text-xl p-3 rounded-2xl">2 stejné: +25 Kč!</div>'; }
+          else { playSadSfx(); out.innerHTML = '<div class="bg-stone-200 text-stone-700 font-black p-3 rounded-2xl">Nic nepadlo.</div>'; }
+        }
+      }, d));
+    });
+
+    // --- 5. RULETA ---
+    const ROULETTE_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+    let rouletteAngle = 0, ballAngle = 0, isRouletteSpin = false, rouletteBetType = 'red';
+    function drawRouletteWheel() {
+      const c = document.getElementById('roulette-canvas'); if (!c) return;
+      const ctx = c.getContext('2d'), cx = c.width / 2, r = cx - 10, sl = Math.PI * 2 / 37;
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (let i = 0; i < 37; i++) {
+        const a = rouletteAngle + i * sl;
+        ctx.beginPath(); ctx.moveTo(cx, cx); ctx.arc(cx, cx, r, a, a + sl); ctx.closePath();
+        ctx.fillStyle = i === 0 ? '#16A34A' : (ROULETTE_RED.has(i) ? '#DC2626' : '#1C1917');
+        ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#FBBF24'; ctx.stroke();
+        ctx.save(); ctx.translate(cx, cx); ctx.rotate(a + sl / 2); ctx.textAlign = 'right';
+        ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.fillText(String(i), r - 8, 4);
+        ctx.restore();
+      }
+      const bx = cx + Math.cos(ballAngle) * (r - 28), by = cx + Math.sin(ballAngle) * (r - 28);
+      ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#450A0A'; ctx.stroke();
+    }
+    document.querySelectorAll('.rbet-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        rouletteBetType = btn.dataset.rbet;
+        document.querySelectorAll('.rbet-btn').forEach(b => b.classList.remove('ring-4', 'ring-[#FDE68A]'));
+        btn.classList.add('ring-4', 'ring-[#FDE68A]');
+        document.getElementById('roulette-selected-label').textContent = `Vybraná sázka: ${btn.textContent}`;
+      });
+    });
+    document.getElementById('btn-spin-roulette').addEventListener('click', () => {
+      const bet = parseInt(document.getElementById('roulette-bet-amount').value, 10);
+      if (isRouletteSpin || !chargeGame(bet, 'roulette')) return;
+      isRouletteSpin = true;
+      const winNum = Math.floor(Math.random() * 37);
+      const sl = Math.PI * 2 / 37;
+      const startA = rouletteAngle, targetA = startA + Math.PI * 2 * 5 + (Math.PI * 1.5 - (winNum + 0.5) * sl - (startA % (Math.PI * 2)));
+      const bStart = ballAngle, bTarget = bStart - Math.PI * 2 * 7;
+      const t0 = performance.now();
+      (function loop(now) {
+        const t = Math.min(1, (now - t0) / 3200), ease = 1 - Math.pow(1 - t, 3);
+        rouletteAngle = startA + (targetA - startA) * ease;
+        ballAngle = bStart + (bTarget - bStart) * ease;
+        if (t === 1) ballAngle = Math.PI * 1.5;
+        drawRouletteWheel();
+        if (t < 1) requestAnimationFrame(loop);
+        else {
+          isRouletteSpin = false;
+          let mult = 0;
+          const isRed = ROULETTE_RED.has(winNum), pickNum = parseInt(document.getElementById('roulette-bet-number').value, 10);
+          if (rouletteBetType === 'red' && winNum !== 0 && isRed) mult = 1.5;
+          else if (rouletteBetType === 'black' && winNum !== 0 && !isRed) mult = 1.5;
+          else if (rouletteBetType === 'even' && winNum !== 0 && winNum % 2 === 0) mult = 1.5;
+          else if (rouletteBetType === 'odd' && winNum % 2 === 1) mult = 1.5;
+          else if (rouletteBetType === 'low' && winNum >= 1 && winNum <= 18) mult = 1.5;
+          else if (rouletteBetType === 'high' && winNum >= 19 && winNum <= 36) mult = 1.5;
+          else if (rouletteBetType === 't1' && winNum >= 1 && winNum <= 12) mult = 3;
+          else if (rouletteBetType === 't2' && winNum >= 13 && winNum <= 24) mult = 3;
+          else if (rouletteBetType === 't3' && winNum >= 25 && winNum <= 36) mult = 3;
+          else if (rouletteBetType === 'num' && winNum === pickNum) mult = 36;
+          const res = document.getElementById('roulette-result'); res.classList.remove('hidden');
+          if (mult > 0) {
+            const winAmt = Math.round(bet * mult); recordPayout('roulette', winAmt); playWinSfx(); launchConfetti();
+            res.innerHTML = `<div class="bg-[#FEF3C7] text-[#8B0000] font-black text-xl p-4 rounded-2xl border-4 border-[#FBBF24]">Padlo ${winNum}! Výhra +${winAmt} Kč!</div>`;
+          } else {
+            playSadSfx();
+            res.innerHTML = `<div class="bg-stone-200 text-stone-700 font-black text-xl p-4 rounded-2xl">Padlo ${winNum}. Prohra!</div>`;
+          }
+        }
+      })(t0);
+    });
+
+    // --- 6. PLINKO ---
+    const PLINKO_MULTS = [5, 2, 1.2, 0.8, 0.5, 0.8, 1.2, 2, 5];
+    let plinkoBalls = [], plinkoLoopId = null;
+    function drawPlinko() {
+      const c = document.getElementById('plinko-canvas'); if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#FDE68A';
+      for (let row = 0; row < 8; row++) {
+        const y = 42 + row * 34;
+        for (let col = 0; col <= row + 2; col++) {
+          const x = c.width / 2 + (col - (row + 2) / 2) * 40;
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const sw = c.width / PLINKO_MULTS.length;
+      PLINKO_MULTS.forEach((m, i) => {
+        ctx.fillStyle = m >= 2 ? '#B91C1C' : (m >= 1 ? '#D97706' : '#78350F');
+        ctx.fillRect(i * sw + 2, c.height - 34, sw - 4, 30);
+        ctx.fillStyle = '#FEF3C7'; ctx.font = 'bold 12px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${m}×`, i * sw + sw / 2, c.height - 15);
+      });
+      plinkoBalls.forEach(b => {
+        ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fillStyle = '#34D399'; ctx.fill();
+      });
+    }
+    function stepPlinko() {
+      const c = document.getElementById('plinko-canvas');
+      plinkoBalls.forEach(b => {
+        b.vy += 0.16; b.x += b.vx; b.y += b.vy;
+        if (b.x < 12 || b.x > c.width - 12) b.vx *= -0.75;
+        for (let row = 0; row < 8; row++) {
+          const py = 42 + row * 34;
+          for (let col = 0; col <= row + 2; col++) {
+            const px = c.width / 2 + (col - (row + 2) / 2) * 40;
+            const dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy);
+            if (d < 11) {
+              b.vy = Math.abs(b.vy) * -0.38;
+              b.vx = (dx >= 0 ? 1 : -1) * (1.1 + Math.random() * 1.1);
+              b.y = py - 11;
+            }
+          }
+        }
+      });
+      const finished = plinkoBalls.filter(b => b.y >= c.height - 36);
+      finished.forEach(b => {
+        const idx = Math.max(0, Math.min(PLINKO_MULTS.length - 1, Math.floor(b.x / (c.width / PLINKO_MULTS.length))));
+        const win = Math.round(b.bet * PLINKO_MULTS[idx]);
+        if (win > 0) { recordPayout('plinko', win); playWinSfx(); }
+        document.getElementById('plinko-result').textContent = `Kulička dopadla na ${PLINKO_MULTS[idx]}× → +${win} Kč!`;
+      });
+      plinkoBalls = plinkoBalls.filter(b => b.y < c.height - 36);
+      drawPlinko();
+      if (plinkoBalls.length) plinkoLoopId = requestAnimationFrame(stepPlinko);
+      else plinkoLoopId = null;
+    }
+    document.getElementById('btn-drop-plinko').addEventListener('click', () => {
+      const bet = parseInt(document.getElementById('plinko-bet').value, 10);
+      if (!chargeGame(bet, 'plinko')) return;
+      plinkoBalls.push({ x: 230 + (Math.random() - 0.5) * 18, y: 16, vx: (Math.random() - 0.5) * 1.8, vy: 0.5, bet });
+      if (!plinkoLoopId) stepPlinko();
+    });
+
+    // --- 7. BLACKJACK ---
+    let bjPlayer = [], bjDealer = [], bjBet = 20, bjActive = false;
+    const bjDraw = () => Math.min(10, Math.floor(Math.random() * 13) + 1);
+    const bjSum = (arr) => arr.reduce((a, b) => a + b, 0);
+    function renderBj() {
+      const cardHtml = (v) => `<div class="w-12 h-16 bg-white text-[#450A0A] font-black rounded-xl border-2 border-[#FBBF24] flex items-center justify-center text-xl shadow">${v}</div>`;
+      document.getElementById('bj-player-cards').innerHTML = bjPlayer.map(cardHtml).join('');
+      document.getElementById('bj-dealer-cards').innerHTML = bjDealer.map(cardHtml).join('');
+      document.getElementById('bj-player-score').textContent = bjSum(bjPlayer);
+      document.getElementById('bj-dealer-score').textContent = bjSum(bjDealer);
+    }
+    document.getElementById('btn-bj-deal').addEventListener('click', () => {
+      bjBet = parseInt(document.getElementById('bj-bet').value, 10);
+      if (!chargeGame(bjBet, 'blackjack')) return;
+      bjPlayer = [bjDraw()]; bjDealer = [bjDraw()]; bjActive = true;
+      document.getElementById('bj-result').textContent = '';
+      document.getElementById('btn-bj-hit').disabled = false;
+      document.getElementById('btn-bj-stand').disabled = false;
+      renderBj();
+      setTimeout(() => { bjPlayer.push(bjDraw()); renderBj(); }, 280);
+    });
+    document.getElementById('btn-bj-hit').addEventListener('click', () => {
+      if (!bjActive) return;
+      bjPlayer.push(bjDraw()); renderBj();
+      if (bjSum(bjPlayer) > 21) {
+        bjActive = false; playSadSfx();
+        document.getElementById('btn-bj-hit').disabled = true;
+        document.getElementById('btn-bj-stand').disabled = true;
+        document.getElementById('bj-result').textContent = 'Přetáhl jsi (Bust)! Prohra.';
       }
     });
     document.getElementById('btn-bj-stand').addEventListener('click', () => {
