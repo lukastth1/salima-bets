@@ -533,7 +533,7 @@
       <div class="bg-white rounded-2xl border-2 border-[#FBBF24] p-4">
         <div class="text-xs font-bold uppercase text-stone-500">Celková sleva (aktuální bank)</div>
         <div id="end-session-total" class="text-4xl font-black text-emerald-700 mt-1">0 Kč</div>
-        <div class="text-xs font-semibold text-stone-500 mt-1">Třída: <span id="end-session-class">-</span></div>
+        <div class="text-xs font-semibold text-stone-500 mt-1">Hráč: <span id="end-session-class">-</span></div>
       </div>
       <div id="end-session-summary" class="text-xs text-stone-600 max-h-32 overflow-y-auto space-y-1"></div>
       <div class="flex gap-2">
@@ -960,7 +960,7 @@
         state.sessionWins = [];
         state.sessionId = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
         saveState();
-        document.getElementById('header-role-label').textContent = `Třída: ${state.currentClass}`;
+        document.getElementById('header-role-label').textContent = `Hráč: ${state.currentClass}`;
         if (state.cloudUrl) {
           syncActivePlayer();
           clearInterval(playerSyncTimer);
