@@ -691,6 +691,7 @@
             <button type="button" onclick="window.adminTopupUser('${sid}', 50)" class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#D97706] text-[#450A0A] font-black text-xs px-2.5 py-1.5 rounded-xl cursor-pointer">+50</button>
             <button type="button" onclick="window.adminTopupUser('${sid}', 100)" class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#D97706] text-[#450A0A] font-black text-xs px-2.5 py-1.5 rounded-xl cursor-pointer">+100</button>
             <button type="button" onclick="window.adminTopupUserPrompt('${sid}', '${String(u.cls).replace(/'/g, '')}')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl cursor-pointer">Jiná částka</button>
+            <button type="button" onclick="window.adminKickUser('${sid}', '${String(u.cls).replace(/'/g, '')}')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl cursor-pointer">🗑️ Vyhodit</button>
           </div>
         </div>
       `).join('');
@@ -719,6 +720,25 @@
       const num = parseInt(val, 10);
       if (!isNaN(num) && num !== 0) window.adminTopupUser(sid, num);
     };
+    window.adminKickUser = async function(sid, clsName) {
+  const base = normalizeCloudUrl(state.cloudUrl);
+  if (!base || !sid) return;
+  try {
+    await Promise.all([
+      fetch(`${base}/activeUsers/${sid}.json`, { method: 'DELETE' }),
+      fetch(`${base}/kickedUsers/${sid}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ time: Date.now() })
+      })
+    ]);
+    delete activeUsersCache[sid];
+    renderActiveUsers();
+    toast(`Hráč "${clsName}" byl vyhozen.`);
+  } catch (e) {
+    toast('Chyba při vyhazování hráče.');
+  }
+};
     async function pullCloudStats() {
       const base = normalizeCloudUrl(state.cloudUrl);
       if (!base) { updateCloudBadge('Offline (jen toto zařízení)', false); renderActiveUsers(); return; }
